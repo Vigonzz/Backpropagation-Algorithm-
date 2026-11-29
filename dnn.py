@@ -152,11 +152,23 @@ def train_network(network, train, l_rate, n_epoch, n_outputs):
 			update_weights(network, row, l_rate)
 
 # Initialize a network
-def initialize_network(n_inputs, n_hidden, n_outputs):
+
+# Changing function to build deep neural networks with any num of layers and
+# any nu, of neurons in those layers
+
+# Change n_hidden to hidden_layers to account for holding a list of layer
+# sizes instead fo just a single num
+def initialize_network(n_inputs, hidden_layers, n_outputs):
+	prev_layer = n_inputs
 	network = list()
-	hidden_layer = [{'weights':[random() for i in range(n_inputs + 1)]} for i in range(n_hidden)]
-	network.append(hidden_layer)
-	output_layer = [{'weights':[random() for i in range(n_hidden + 1)]} for i in range(n_outputs)]
+
+	for n_neurons in hidden_layers:
+		# Build a layer with n_neurons, each with the prev_layer + 1 weights
+		hidden_layer = [{'weights':[random() for i in range(prev_layer + 1)]} for i in range(n_neurons)]
+		network.append(hidden_layer)
+		prev_layer = n_neurons
+
+	output_layer = [{'weights':[random() for i in range(prev_layer + 1)]} for i in range(n_outputs)]
 	network.append(output_layer)
 	return network
 
@@ -166,16 +178,17 @@ def predict(network, row):
 	return outputs.index(max(outputs))
 
 # Backpropagation Algorithm With Stochastic Gradient Descent
-def back_propagation(train, test, l_rate, n_epoch, n_hidden):
+def back_propagation(train, test, l_rate, n_epoch, hidden_layers):
 	n_inputs = len(train[0]) - 1
 	n_outputs = len(set([row[-1] for row in train]))
-	network = initialize_network(n_inputs, n_hidden, n_outputs)
+	network = initialize_network(n_inputs, hidden_layers, n_outputs)
 	train_network(network, train, l_rate, n_epoch, n_outputs)
 	predictions = list()
 	for row in test:
 		prediction = predict(network, row)
 		predictions.append(prediction)
 	return(predictions)
+
 
 # Test Backprop on Seeds dataset
 seed(1)
@@ -193,7 +206,11 @@ normalize_dataset(dataset, minmax)
 n_folds = 5
 l_rate = 0.3
 n_epoch = 500
-n_hidden = 5
-scores = evaluate_algorithm(dataset, back_propagation, n_folds, l_rate, n_epoch, n_hidden)
+# 5 is just an int so I had to place a comma after to make it a tuple so loop in 
+# initialize_network can build one hidden layer with 5 neurons
+hidden_layers = 5,
+scores = evaluate_algorithm(dataset, back_propagation, n_folds, l_rate, n_epoch, hidden_layers)
 print('Scores: %s' % scores)
 print('Mean Accuracy: %.3f%%' % (sum(scores)/float(len(scores))))
+
+
